@@ -2186,6 +2186,22 @@ mod tests {
         assert!(d.validate().is_ok());
     }
     #[test]
+    fn locked_shapes_accept_their_own_serialized_coordinates() {
+        // Boolean results contain tiny coordinates such as this one. The editor sends back
+        // whatever this crate serialized, so parsing must reproduce the stored value exactly.
+        let mut e = Editor::new();
+        let doc = r#"{"version":7,"shapes":[
+            {"id":"a","name":"Band","kind":"line","points":[{"x":0,"y":5.5019751234996334e-17},{"x":10,"y":5}],"radius":0,"rotation":0,"locked":true},
+            {"id":"b","name":"Free","kind":"line","points":[{"x":0,"y":0},{"x":1,"y":1}],"radius":0,"rotation":0}]}"#;
+        e.execute("commit", doc, 0).unwrap();
+        let mut d: Document =
+            serde_json::from_str(&serde_json::to_string(&e.document).unwrap()).unwrap();
+        assert_eq!(d, e.document);
+        d.shapes[1].name = "Renamed".into();
+        e.execute("commit", &serde_json::to_string(&d).unwrap(), 1)
+            .unwrap();
+    }
+    #[test]
     fn object_states_and_lock_protection() {
         let mut e = Editor::new();
         let mut d: Document = serde_json::from_str(&sample()).unwrap();
